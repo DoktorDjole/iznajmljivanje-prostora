@@ -1,0 +1,285 @@
+================================================================================
+         IZNAJMLJIVANJE PROSTORA — PROJEKTNA DOKUMENTACIJA
+================================================================================
+
+Autor: Djordje Smiljkovic IV1
+Predmet: Baze Podataka
+Datum: April 2026.
+
+================================================================================
+1. OPIS PROJEKTA
+================================================================================
+
+Naziv projekta: Iznajmljivanje Prostora
+
+Svrha: Aplikacija sluzi za upravljanje iznajmljivanjem prostora razlicitih 
+kategorija — svadbene sale, konferencijski prostori, radionice, foto/video 
+studiji i multifunkcionalne hale.
+
+Korisnicima omogucava:
+  - Pregled dostupnih prostora
+  - Kreiranje i pracenje rezervacija
+  - Dodavanje dodatnih usluga uz rezervaciju
+  - Automatski obracun ukupne cene
+  - Sistem obavestenja o statusu rezervacija
+
+Ciljna grupa:
+  - Obicni korisnici (fizicka i pravna lica koja iznajmljuju prostore)
+  - Administratori (osoblje koje upravlja prostorima i rezervacijama)
+
+================================================================================
+2. KORISCENE TEHNOLOGIJE
+================================================================================
+
+BACKEND:
+  - Node.js v22.15.0 — JavaScript runtime okruzenje za serversku stranu
+  - Express.js v4.21  — Web framework za kreiranje REST API-ja
+  - mysql2             — MySQL driver za Node.js (sa Promise podrskom)
+  - cors               — Middleware za Cross-Origin Resource Sharing
+  - dotenv             — Ucitavanje konfiguracije iz .env fajla
+
+FRONTEND:
+  - HTML5              — Struktura stranice
+  - CSS3               — Stilizovanje (custom dark-mode tema)
+  - Vanilla JavaScript — Logika aplikacije (bez eksternih framework-a)
+
+BAZA PODATAKA:
+  - MySQL 8.x          — Relaciona baza podataka
+  - WAMP Server        — Lokalni server za MySQL i phpMyAdmin
+
+================================================================================
+3. STRUKTURA PROJEKTA
+================================================================================
+
+ag3 baze/
+│
+├── POKRENI.bat                    <-- Dupli klik za pokretanje servera
+├── DOKUMENTACIJA.txt              <-- Ovaj fajl
+│
+├── database/
+│   └── schema.sql                 <-- Kompletna SQL skripta za kreiranje baze
+│
+├── nodejs/                        <-- Portable Node.js (ne zahteva instalaciju)
+│   └── node-v22.15.0-win-x64/
+│       ├── node.exe               <-- Node.js executable
+│       └── npm.cmd                <-- NPM package manager
+│
+├── server/                        <-- Backend (Node.js server)
+│   ├── package.json               <-- Lista zavisnosti (dependancies)
+│   ├── .env                       <-- Konfiguracija baze (host, port, user...)
+│   ├── db.js                      <-- MySQL konekcija (connection pool)
+│   ├── server.js                  <-- Glavni server fajl (Express)
+│   │
+│   ├── models/                    <-- Modeli (klase za tabele)
+│   │   ├── Korisnik.js            <-- CRUD za tabelu Korisnik
+│   │   ├── KategorijaProstora.js  <-- CRUD za tabelu Kategorija_prostora
+│   │   ├── Prostor.js             <-- CRUD + dostupnost, usluge, popularnost
+│   │   ├── Usluga.js              <-- CRUD za tabelu Usluga
+│   │   ├── Rezervacija.js         <-- CRUD + procedure + funkcije
+│   │   └── Obavestenje.js         <-- Prikaz i brisanje obavestenja
+│   │
+│   └── routes/                    <-- API rute (REST endpointi)
+│       ├── korisnici.js           <-- /api/korisnici
+│       ├── kategorije.js          <-- /api/kategorije
+│       ├── prostori.js            <-- /api/prostori
+│       ├── usluge.js              <-- /api/usluge
+│       ├── rezervacije.js         <-- /api/rezervacije
+│       └── obavestenja.js         <-- /api/obavestenja
+│
+└── public/                        <-- Frontend (web interfejs)
+    ├── index.html                 <-- Glavna HTML stranica
+    ├── css/
+    │   └── style.css              <-- Kompletni CSS dizajn
+    └── js/
+        ├── api.js                 <-- Fetch wrapper za API pozive
+        ├── app.js                 <-- Navigacija, Dashboard, pomocne funkcije
+        ├── korisnici.js           <-- CRUD interfejs za korisnike
+        ├── kategorije.js          <-- CRUD interfejs za kategorije
+        ├── prostori.js            <-- CRUD interfejs za prostore
+        ├── usluge.js              <-- CRUD interfejs za usluge
+        ├── rezervacije.js         <-- CRUD interfejs za rezervacije
+        └── obavestenja.js         <-- Interfejs za obavestenja
+
+================================================================================
+4. BAZA PODATAKA — STRUKTURA
+================================================================================
+
+TABELE:
+  1. Korisnik              — Registrovani korisnici sistema
+  2. Kategorija_prostora   — Kategorije prostora (sale, studiji, hale...)
+  3. Prostor               — Prostori za iznajmljivanje
+  4. Usluga                — Dodatne usluge (ozvucenje, projektor, ketering...)
+  5. Prostor_Usluga        — Veza izmedju prostora i dostupnih usluga (M:N)
+  6. Rezervacija           — Rezervacije prostora
+  7. Rezervacija_Usluga    — Veza izmedju rezervacija i usluga (M:N)
+  8. Obavestenje           — Sistemska obavestenja za korisnike
+
+VEZE IZMEDJU TABELA:
+  - Prostor → Kategorija_prostora (N:1) — svaki prostor pripada jednoj kategoriji
+  - Rezervacija → Korisnik (N:1) — svaka rezervacija pripada jednom korisniku
+  - Rezervacija → Prostor (N:1) — svaka rezervacija je za jedan prostor
+  - Prostor_Usluga (M:N) — prostor moze imati vise usluga, usluga vise prostora
+  - Rezervacija_Usluga (M:N) — rezervacija moze imati vise usluga
+  - Obavestenje → Korisnik (N:1) — obavestenje pripada jednom korisniku
+
+VIEW:
+  - vw_Pregled_Rezervacija — Pregled svih rezervacija sa imenima korisnika
+                             i nazivima prostora (JOIN tri tabele)
+
+PROCEDURE:
+  1. Dodaj_Rezervaciju         — Unos nove rezervacije u bazu
+  2. potvrdi_i_zavrsi_rezervaciju — Menja status u 'potvrdjena' ili 'zavrsena'
+                                    u zavisnosti od datuma
+  3. Otkazi_Rezervaciju        — Menja status rezervacije u 'otkazana'
+
+FUNKCIJE:
+  1. Izracunaj_Ukupnu_Cenu — Vraca ukupnu cenu rezervacije
+                             (osnovna cena prostora + cene svih usluga)
+  2. Prostor_Dostupan      — Proverava da li je prostor slobodan za dati period
+                             (vraca TRUE ili FALSE)
+
+TRIGERI:
+  1. Provera_Dostupnosti_Prostora (BEFORE INSERT na Rezervacija)
+     — Sprecava unos rezervacije ako je prostor vec zauzet u tom periodu.
+     
+  2. trg_after_insert_rezervacija (AFTER INSERT na Rezervacija)
+     — Automatski kreira obavestenje za korisnika kada se napravi rezervacija.
+     
+  3. trg_promena_statusa_rezervacije (AFTER UPDATE na Rezervacija)
+     — Automatski kreira obavestenje kada se promeni status rezervacije
+       (potvrdjena, otkazana ili zavrsena).
+
+================================================================================
+5. BACKEND — KAKO RADI
+================================================================================
+
+ARHITEKTURA: Model-Route-Controller (MRC) pattern
+
+1. KONEKCIJA SA BAZOM (db.js)
+   - Koristi mysql2/promise za asinhronu komunikaciju sa MySQL bazom
+   - Kreira "connection pool" (skup konekcija) za efikasno upravljanje
+   - Konfiguracija se ucitava iz .env fajla
+
+2. MODELI (models/ folder)
+   - Svaki model je JavaScript klasa sa statickim metodama
+   - Metode sadrze SQL upite koji komuniciraju sa bazom
+   - Primer: Korisnik.getAll() izvrsava "SELECT * FROM Korisnik"
+   - Rezervacija model koristi MySQL PROCEDURE i FUNKCIJE
+
+3. RUTE (routes/ folder)
+   - Definisu REST API endpointe za svaku tabelu
+   - HTTP metode: GET (citanje), POST (kreiranje), PUT (azuriranje), DELETE (brisanje)
+   - Primer: GET /api/korisnici → vraca sve korisnike u JSON formatu
+
+4. SERVER (server.js)
+   - Pokrece Express web server na portu 3000
+   - Registruje middleware (CORS, JSON parser)
+   - Servira staticke fajlove iz public/ foldera
+   - Povezuje sve rute na odgovarajuce putanje
+
+PRIMER TOKA PODATAKA:
+   Korisnik klikne "Dodaj" → Frontend salje POST /api/korisnici → 
+   → routes/korisnici.js prima zahtev → Korisnik.create(data) →
+   → SQL INSERT INTO Korisnik → MySQL baza → odgovor se vraca →
+   → Frontend prikazuje poruku "Korisnik uspesno dodat"
+
+================================================================================
+6. FRONTEND — KAKO RADI
+================================================================================
+
+ARHITEKTURA: Single Page Application (SPA)
+
+1. JEDNA HTML STRANICA (index.html)
+   - Sadrzi sve sekcije (Dashboard, Korisnici, Prostori, itd.)
+   - Navigacija se vrsi sakrivanjem/prikazivanjem sekcija
+   - Modalni prozori za formulare (dodavanje/izmena)
+
+2. CSS DIZAJN (style.css)
+   - Dark mode tema sa modernim gradijentima
+   - Responsive layout (prilagodljiv razlicitim velicinama ekrana)
+   - Animacije pri prelasku izmedju sekcija
+   - Status badge-ovi u boji (aktivna=plava, potvrdjena=zelena, itd.)
+
+3. JAVASCRIPT MODULI (js/ folder)
+   - api.js — Centralizovana komunikacija sa backendom (fetch wrapper)
+   - app.js — Navigacija i pomocne funkcije (modali, toast poruke)
+   - Svaki modul (korisnici.js, prostori.js, itd.) upravlja CRUD operacijama
+     za svoju tabelu — ucitavanje, prikaz tabele, otvaranje forme, 
+     cuvanje, brisanje
+
+4. CRUD OPERACIJE U GUI-JU
+   Za svaku tabelu postoji:
+   - TABELA — Prikazuje sve podatke ucitane iz baze
+   - DUGME "Dodaj" — Otvara prazan formular za unos novih podataka
+   - DUGME "Izmeni" (✏️) — Popunjava formular sa postojecim podacima
+   - DUGME "Obrisi" (🗑️) — Prikazuje potvrdu, pa brise iz baze
+   - DUGME "Osvezi" — Ponovo ucitava podatke iz baze
+
+================================================================================
+7. UPUTSTVO ZA POKRETANJE
+================================================================================
+
+PREDUSLOV: WAMP Server mora biti pokrenut (MySQL aktivan).
+
+KORAK 1 — Kreiranje baze podataka
+   a) Otvorite phpMyAdmin (http://localhost/phpmyadmin)
+   b) Kliknite na tab "Import"
+   c) Izaberite fajl: database/schema.sql
+   d) Kliknite "Go" — baza ce biti kreirana sa svim tabelama i podacima
+
+KORAK 2 — Pokretanje servera
+   Opcija A: Dupli klik na POKRENI.bat
+   Opcija B: Otvorite terminal i pokrenite:
+             cd "putanja\do\ag3 baze\server"
+             node server.js
+
+KORAK 3 — Koriscenje aplikacije
+   Otvorite web browser i idite na: http://localhost:3000
+
+NAPOMENA: 
+   - Folder "nodejs" sadrzi portable Node.js koji NE zahteva instalaciju
+   - POKRENI.bat automatski koristi portable Node iz tog foldera
+   - Ako na racunaru vec postoji instaliran Node.js, moze se koristiti i on
+
+================================================================================
+8. FUNKCIONALNOSTI APLIKACIJE
+================================================================================
+
+DASHBOARD:
+  - Statistika: broj prostora, korisnika, aktivnih i ukupnih rezervacija
+  - Poslednje 5 rezervacija sa statusima
+  - Popularnost prostora (koliko puta je koji prostor rezervisan)
+
+KORISNICI:
+  - Prikaz svih korisnika u tabeli
+  - Dodavanje novih korisnika (ime, prezime, email, telefon, tip)
+  - Izmena podataka korisnika
+  - Brisanje korisnika (sa proverom da nema aktivne rezervacije)
+
+KATEGORIJE:
+  - CRUD operacije za kategorije prostora
+
+PROSTORI:
+  - Prikaz svih prostora sa cenama i kategorijama
+  - Dodavanje/izmena/brisanje prostora
+  - Upravljanje uslugama za svaki prostor (checkbox lista)
+
+USLUGE:
+  - CRUD operacije za dodatne usluge (sa cenama)
+
+REZERVACIJE:
+  - Kreiranje nove rezervacije (izbor korisnika, prostora, datuma)
+  - Provera dostupnosti prostora pre kreiranja
+  - Automatski obracun ukupne cene (trigeri i funkcije u bazi)
+  - Potvrda/zavrsavanje rezervacije (koristi proceduru)
+  - Otkazivanje rezervacije (koristi proceduru)
+  - Dodavanje/uklanjanje usluga uz rezervaciju
+  - Status badge-ovi: aktivna, potvrdjena, otkazana, zavrsena
+
+OBAVESTENJA:
+  - Automatski generisana putem trigera u bazi
+  - Obavestenje pri kreiranju nove rezervacije
+  - Obavestenje pri promeni statusa rezervacije
+  - Prikaz i brisanje obavestenja
+
+================================================================================

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aplikacija za upravljanje iznajmljivanjem prostora - svadbene sale, konferencijski prostori, radionice, studiji">
+    <title>Iznajmljivanje Prostora | Upravljanje</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">🏢</div>
+                    <div class="sidebar-logo-text">
+                        <h1>Iznajmljivanje</h1>
+                        <p>Upravljanje prostorima</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Glavno</div>
+                <div class="nav-item active" data-section="dashboard" onclick="navigateTo('dashboard')">
+                    <span class="nav-item-icon">📊</span>
+                    <span>Dashboard</span>
+                </div>
+
+                <div class="nav-section-title">Upravljanje</div>
+                <div class="nav-item" data-section="korisnici" onclick="navigateTo('korisnici')">
+                    <span class="nav-item-icon">👤</span>
+                    <span>Korisnici</span>
+                </div>
+                <div class="nav-item" data-section="kategorije" onclick="navigateTo('kategorije')">
+                    <span class="nav-item-icon">📁</span>
+                    <span>Kategorije</span>
+                </div>
+                <div class="nav-item" data-section="prostori" onclick="navigateTo('prostori')">
+                    <span class="nav-item-icon">🏢</span>
+                    <span>Prostori</span>
+                </div>
+                <div class="nav-item" data-section="usluge" onclick="navigateTo('usluge')">
+                    <span class="nav-item-icon">🔧</span>
+                    <span>Usluge</span>
+                </div>
+
+                <div class="nav-section-title">Rezervacije</div>
+                <div class="nav-item" data-section="rezervacije" onclick="navigateTo('rezervacije')">
+                    <span class="nav-item-icon">📅</span>
+                    <span>Rezervacije</span>
+                </div>
+                <div class="nav-item" data-section="obavestenja" onclick="navigateTo('obavestenja')">
+                    <span class="nav-item-icon">🔔</span>
+                    <span>Obaveštenja</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="db-status" id="db-status">
+                    <div class="db-status-dot"></div>
+                    Provera konekcije...
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <main class="main-content">
+
+            <!-- ===== DASHBOARD ===== -->
+            <div class="section active" id="section-dashboard">
+                <div class="page-header">
+                    <h2>Dashboard</h2>
+                    <p>Pregled stanja sistema iznajmljivanja prostora</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-value" id="stat-prostori">0</div>
+                                <div class="stat-card-label">Ukupno prostora</div>
+                            </div>
+                            <div class="stat-card-icon purple">🏢</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-value" id="stat-korisnici">0</div>
+                                <div class="stat-card-label">Registrovani korisnici</div>
+                            </div>
+                            <div class="stat-card-icon blue">👤</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-value" id="stat-aktivne">0</div>
+                                <div class="stat-card-label">Aktivne rezervacije</div>
+                            </div>
+                            <div class="stat-card-icon green">✅</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-value" id="stat-ukupno-rez">0</div>
+                                <div class="stat-card-label">Ukupno rezervacija</div>
+                            </div>
+                            <div class="stat-card-icon orange">📅</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-value" id="stat-obavestenja">0</div>
+                                <div class="stat-card-label">Obaveštenja</div>
+                            </div>
+                            <div class="stat-card-icon red">🔔</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-title">📋 Poslednje rezervacije</div>
+                        <div id="recent-reservations"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📈 Popularnost prostora</div>
+                        <div id="popularnost-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== KORISNICI ===== -->
+            <div class="section" id="section-korisnici">
+                <div class="page-header">
+                    <h2>Korisnici</h2>
+                    <p>Upravljanje registrovanim korisnicima sistema</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary" onclick="KorisniciModule.openForm()">➕ Dodaj korisnika</button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="KorisniciModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="korisnici-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Ime i prezime</th>
+                                <th>Email</th>
+                                <th>Telefon</th>
+                                <th>Tip</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== KATEGORIJE ===== -->
+            <div class="section" id="section-kategorije">
+                <div class="page-header">
+                    <h2>Kategorije prostora</h2>
+                    <p>Upravljanje kategorijama prostora za iznajmljivanje</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary" onclick="KategorijeModule.openForm()">➕ Dodaj kategoriju</button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="KategorijeModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="kategorije-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Naziv kategorije</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="3" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== PROSTORI ===== -->
+            <div class="section" id="section-prostori">
+                <div class="page-header">
+                    <h2>Prostori</h2>
+                    <p>Upravljanje prostorima za iznajmljivanje</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary" onclick="ProstoriModule.openForm()">➕ Dodaj prostor</button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="ProstoriModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="prostori-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Naziv</th>
+                                <th>Kapacitet</th>
+                                <th>Cena</th>
+                                <th>Kategorija</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== USLUGE ===== -->
+            <div class="section" id="section-usluge">
+                <div class="page-header">
+                    <h2>Usluge</h2>
+                    <p>Upravljanje dodatnim uslugama za prostore</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary" onclick="UslugeModule.openForm()">➕ Dodaj uslugu</button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="UslugeModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="usluge-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Naziv</th>
+                                <th>Cena</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="4" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== REZERVACIJE ===== -->
+            <div class="section" id="section-rezervacije">
+                <div class="page-header">
+                    <h2>Rezervacije</h2>
+                    <p>Upravljanje rezervacijama prostora</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary" onclick="RezervacijeModule.openForm()">➕ Nova rezervacija</button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="RezervacijeModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container" style="overflow-x: auto;">
+                    <table class="data-table" id="rezervacije-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Korisnik</th>
+                                <th>Prostor</th>
+                                <th>Datum od</th>
+                                <th>Datum do</th>
+                                <th>Osobe</th>
+                                <th>Status</th>
+                                <th>Ukupna cena</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="9" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== OBAVESTENJA ===== -->
+            <div class="section" id="section-obavestenja">
+                <div class="page-header">
+                    <h2>Obaveštenja</h2>
+                    <p>Sistemska obaveštenja o rezervacijama</p>
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="ObavestenjaModule.load()">🔄 Osveži</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="obavestenja-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Korisnik</th>
+                                <th>Poruka</th>
+                                <th>Datum</th>
+                                <th>Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="5" class="table-empty"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ===== MODAL ===== -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal-content"></div>
+    </div>
+
+    <!-- ===== CONFIRM DIALOG ===== -->
+    <div class="confirm-overlay" id="confirm-overlay">
+        <div class="confirm-dialog">
+            <div class="confirm-icon">⚠️</div>
+            <div class="confirm-title" id="confirm-title">Potvrda</div>
+            <div class="confirm-message" id="confirm-message">Da li ste sigurni?</div>
+            <div class="confirm-buttons">
+                <button class="btn btn-secondary" onclick="confirmNo()">Otkaži</button>
+                <button class="btn btn-danger" onclick="confirmYes()">Da, obriši</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="js/api.js"></script>
+    <script src="js/korisnici.js"></script>
+    <script src="js/kategorije.js"></script>
+    <script src="js/prostori.js"></script>
+    <script src="js/usluge.js"></script>
+    <script src="js/rezervacije.js"></script>
+    <script src="js/obavestenja.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
